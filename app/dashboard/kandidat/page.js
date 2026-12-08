@@ -92,9 +92,17 @@ export default async function KandidatPage() {
                               <i className="fas fa-pen" />
                             </button>
                           )}
-                          {c.cvUrl ? (
-                            <a className="icon-btn" href={`/api/cv/${c.id}`} target="_blank" rel="noopener noreferrer" aria-label={`Buka CV ${c.leaderName}`} title="Buka CV"><i className="far fa-file-pdf" /></a>
-                          ) : (!canModify && <span className="text-muted">—</span>)}
+                          {c.cvUrl && (
+                            <a className="cv-chip" href={`/api/cv/${c.id}`} target="_blank" rel="noopener noreferrer" aria-label={`Buka CV Ketua ${c.leaderName}`} title={`CV Ketua (${c.leaderName})`}>
+                              <i className="far fa-file-pdf" aria-hidden="true" /> Ketua
+                            </a>
+                          )}
+                          {c.viceCvUrl && (
+                            <a className="cv-chip" href={`/api/cv/${c.id}?role=vice`} target="_blank" rel="noopener noreferrer" aria-label={`Buka CV Wakil ${c.viceName}`} title={`CV Wakil Ketua (${c.viceName})`}>
+                              <i className="far fa-file-pdf" aria-hidden="true" /> Wakil
+                            </a>
+                          )}
+                          {!canModify && !c.cvUrl && !c.viceCvUrl && <span className="text-muted">—</span>}
                           {canModify && (c._count.votes === 0
                             ? <DeleteForm action={deleteCandidate} id={c.id} label={`Hapus kandidat ${c.leaderName}`} />
                             : <span className="pill pill--muted" title="Paslon sudah memiliki suara sehingga tidak dapat dihapus">Terkunci</span>)}
@@ -118,9 +126,10 @@ export default async function KandidatPage() {
         </div>
         <Field label="Visi" htmlFor="add-vision" help="Ringkas, satu sampai dua kalimat."><textarea id="add-vision" className="form-control" name="vision" rows="2" required /></Field>
         <Field label="Misi" htmlFor="add-mission" help="Satu poin per baris."><textarea id="add-mission" className="form-control" name="mission" rows="3" required /></Field>
+        <UploadField name="photoUrl" kind="photo" label="Foto paslon" />
         <div className="form-grid">
-          <UploadField name="photoUrl" kind="photo" label="Foto paslon" />
-          <UploadField name="cvUrl" kind="cv" label="CV (PDF)" />
+          <UploadField name="cvUrl" kind="cv" label="CV Ketua (PDF)" />
+          <UploadField name="viceCvUrl" kind="cv" label="CV Wakil Ketua (PDF)" />
         </div>
       </ModalForm>
 
@@ -135,9 +144,10 @@ export default async function KandidatPage() {
           </div>
           <Field label="Visi" htmlFor={`ec-${c.id}-vision`} help="Ringkas, satu sampai dua kalimat."><textarea id={`ec-${c.id}-vision`} className="form-control" name="vision" rows="2" defaultValue={c.vision} required /></Field>
           <Field label="Misi" htmlFor={`ec-${c.id}-mission`} help="Satu poin per baris."><textarea id={`ec-${c.id}-mission`} className="form-control" name="mission" rows="3" defaultValue={c.mission} required /></Field>
+          <UploadField name="photoUrl" kind="photo" label="Foto paslon" initial={c.photoUrl} />
           <div className="form-grid">
-            <UploadField name="photoUrl" kind="photo" label="Foto paslon" initial={c.photoUrl} />
-            <UploadField name="cvUrl" kind="cv" label="CV (PDF)" initial={c.cvUrl} />
+            <UploadField name="cvUrl" kind="cv" label="CV Ketua (PDF)" initial={c.cvUrl} />
+            <UploadField name="viceCvUrl" kind="cv" label="CV Wakil Ketua (PDF)" initial={c.viceCvUrl} />
           </div>
         </ModalForm>
       ))}

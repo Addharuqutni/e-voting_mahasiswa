@@ -98,6 +98,7 @@ export async function saveCandidate(formData) {
     instagram: String(formData.get("instagram") ?? "").trim() || null,
     photoUrl: String(formData.get("photoUrl") ?? "").trim() || null,
     cvUrl: String(formData.get("cvUrl") ?? "").trim() || null,
+    viceCvUrl: String(formData.get("viceCvUrl") ?? "").trim() || null,
   };
   if (!data.leaderName || !data.viceName || !Number.isInteger(data.electionNumber) || data.electionNumber < 1) {
     return { error: "Nomor urut, nama ketua, dan wakil wajib diisi." };

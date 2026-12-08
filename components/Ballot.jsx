@@ -92,13 +92,22 @@ export default function Ballot({ candidates, user, rangeLabel, secondsLeft, limi
               <InstagramLink handle={c.instagram} />
 
               <div className="paslon-actions">
-                {c.cvUrl ? (
-                  <a className="btn-outline" href={`/api/cv/${c.id}`} target="_blank" rel="noopener noreferrer">
-                    <i className="far fa-file-alt" aria-hidden="true" /> CV
-                  </a>
-                ) : (
-                  <button className="btn-outline" type="button" disabled><i className="far fa-file-alt" aria-hidden="true" /> CV</button>
-                )}
+                <div className="paslon-cv-group">
+                  {c.cvUrl ? (
+                    <a className="btn-outline" href={`/api/cv/${c.id}`} target="_blank" rel="noopener noreferrer" aria-label={`Buka CV Ketua ${c.leaderName}`}>
+                      <i className="far fa-file-alt" aria-hidden="true" /> CV Ketua
+                    </a>
+                  ) : (
+                    <button className="btn-outline" type="button" disabled><i className="far fa-file-alt" aria-hidden="true" /> CV Ketua</button>
+                  )}
+                  {c.viceCvUrl ? (
+                    <a className="btn-outline" href={`/api/cv/${c.id}?role=vice`} target="_blank" rel="noopener noreferrer" aria-label={`Buka CV Wakil ${c.viceName}`}>
+                      <i className="far fa-file-alt" aria-hidden="true" /> CV Wakil
+                    </a>
+                  ) : (
+                    <button className="btn-outline" type="button" disabled><i className="far fa-file-alt" aria-hidden="true" /> CV Wakil</button>
+                  )}
+                </div>
                 <button className="btn-pilih" type="button" onClick={() => pick(c)}>
                   Pilih <i className="fas fa-check" aria-hidden="true" />
                 </button>

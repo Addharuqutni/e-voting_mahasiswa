@@ -38,6 +38,7 @@ model Candidate {
   viceName       String
   photoUrl       String?
   cvUrl          String?
+  viceCvUrl      String?
   instagram      String?
   vision         String
   mission        String

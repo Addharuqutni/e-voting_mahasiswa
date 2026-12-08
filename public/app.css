@@ -950,3 +950,24 @@ input.form-control::placeholder, .admin-shell input::placeholder { color: #6b728
 .danger-item-info strong { display: block; font-size: .9rem; font-weight: 700; color: var(--ui-ink); }
 .danger-item-info p { margin: 2px 0 0; font-size: .8rem; color: var(--ui-ink-soft); }
 .vote-dialog .modal-footer .btn-stop { flex: 0 0 auto; padding: 0 20px; }
+
+
+/* ---------- CV ketua & wakil ---------- */
+.cv-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 38px; padding: 0 10px;
+  border: 1px solid var(--ui-line); border-radius: 9px;
+  background: var(--ui-surface); color: var(--ui-ink-soft);
+  font-size: .76rem; font-weight: 700; text-decoration: none; white-space: nowrap;
+  transition: border-color .15s ease, color .15s ease, background .15s ease;
+}
+.cv-chip:hover { border-color: #c3cbe0; background: #f7f9fd; color: var(--ui-ink); text-decoration: none; }
+.paslon-card-v2 .paslon-actions { flex-wrap: wrap; }
+.paslon-cv-group { display: flex; gap: 8px; flex: 0 1 auto; }
+.paslon-cv-group .btn-outline { padding: 0 14px; font-size: .84rem; white-space: nowrap; }
+.paslon-card-v2 .btn-pilih { flex: 1 1 130px; min-width: 130px; }
+@media (max-width: 560px) {
+  .paslon-cv-group { width: 100%; }
+  .paslon-cv-group .btn-outline { flex: 1; padding: 0 10px; }
+  .paslon-card-v2 .btn-pilih { flex: 1 1 100%; }
+}
