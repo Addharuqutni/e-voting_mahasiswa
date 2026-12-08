@@ -724,6 +724,7 @@ input.form-control::placeholder, .admin-shell input::placeholder { color: #6b728
 .pill--ok { background: var(--ui-success-soft); color: #0b5d3f; }
 .pill--no { background: #fdecec; color: #a51f1f; }
 .pill--muted { background: #f2f4fa; color: #4a5468; }
+.pill--brand { background: var(--ui-brand-soft); color: var(--ui-brand); }
 
 .row-actions { display: flex; gap: 6px; justify-content: flex-end; }
 .icon-btn { display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 1px solid var(--ui-line); border-radius: 9px; background: var(--ui-surface); color: var(--ui-ink-soft); font-size: .82rem; cursor: pointer; transition: border-color .15s ease, color .15s ease, background .15s ease; }
@@ -916,3 +917,36 @@ input.form-control::placeholder, .admin-shell input::placeholder { color: #6b728
 @media (max-width: 575.98px) {
   .user-menu-name { display: none; }
 }
+
+
+/* ---------- tindakan reset & hapus massal (Superadmin) ---------- */
+.page-head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.danger-action-wrap { display: inline-flex; flex-direction: column; align-items: flex-end; }
+.btn-danger-outline {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: var(--ui-control-h, 44px); padding: 0 18px;
+  border: 1px solid #e7b4b4; border-radius: var(--ui-radius-sm);
+  background: var(--ui-surface); color: #b91c1c;
+  font-size: .88rem; font-weight: 700; cursor: pointer;
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+.btn-danger-outline:hover:not(:disabled) { border-color: #b91c1c; background: #fdf3f3; color: #991b1b; }
+.btn-danger-outline:disabled { opacity: .5; cursor: not-allowed; }
+.danger-card {
+  margin-top: 20px; padding: 22px;
+  background: var(--ui-surface); border: 1px solid #f0cfcf; border-radius: var(--ui-radius);
+}
+.danger-card-head { margin-bottom: 14px; }
+.danger-card-head h2 { margin: 0 0 3px; font-size: 1rem; font-weight: 800; color: #991b1b; }
+.danger-card-head p { margin: 0; font-size: .82rem; color: var(--ui-ink-soft); }
+.danger-list { display: flex; flex-direction: column; }
+.danger-item {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 12px 20px; padding: 14px 0; border-top: 1px solid var(--ui-line);
+}
+.danger-item:first-child { border-top: 0; padding-top: 4px; }
+.danger-item:last-child { padding-bottom: 0; }
+.danger-item-info { flex: 1 1 260px; min-width: 0; }
+.danger-item-info strong { display: block; font-size: .9rem; font-weight: 700; color: var(--ui-ink); }
+.danger-item-info p { margin: 2px 0 0; font-size: .8rem; color: var(--ui-ink-soft); }
+.vote-dialog .modal-footer .btn-stop { flex: 0 0 auto; padding: 0 20px; }

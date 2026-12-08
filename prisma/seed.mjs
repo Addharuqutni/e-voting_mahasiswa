@@ -36,7 +36,7 @@ await prisma.$transaction([
   prisma.systemSetting.deleteMany(),
   prisma.user.createMany({
     data: [
-      { name: "Admin 1", email: "admin1@gmail.com", passwordHash: await hash("adminkesatu"), role: "ADMIN" },
+      { name: "Superadmin", email: "admin1@gmail.com", passwordHash: await hash("adminkesatu"), role: "SUPERADMIN" },
       { name: "Admin 2", email: "admin2@gmail.com", passwordHash: await hash("adminkedua"), role: "ADMIN" },
       ...await Promise.all(voters.map(async ([nim, name]) => ({
         nim, name, email: `${nim}@student.ac.id`, passwordHash: await hash("password"), role: "VOTER",
@@ -54,5 +54,5 @@ await prisma.$transaction([
 await prisma.$executeRawUnsafe("DELETE FROM sqlite_sequence");
 await prisma.$queryRawUnsafe("PRAGMA wal_checkpoint(TRUNCATE)");
 
-console.log("seeded: 2 admin, 12 voters, 3 candidates, 0 votes, jadwal hari ini 08:00–17:00");
+console.log("seeded: 1 superadmin, 1 admin, 12 voters, 3 candidates, 0 votes, jadwal hari ini 08:00–17:00");
 await prisma.$disconnect();

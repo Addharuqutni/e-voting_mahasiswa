@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getSessionUser } from "@/lib/guard";
+import { homePath, roleLabel } from "@/lib/roles";
 import { logoutAction } from "@/app/actions";
 import MobileSidebarToggle from "./MobileSidebarToggle";
 import UserMenu from "./UserMenu";
@@ -19,7 +20,7 @@ export default async function Topbar({ admin = false }) {
           <span className="topbar-avatar" aria-hidden="true">{initials}</span>
           <div>
             <strong>{name}</strong>
-            <small>Administrator</small>
+            <small>{roleLabel(user)}</small>
           </div>
         </div>
         <form action={logoutAction}>
@@ -33,7 +34,7 @@ export default async function Topbar({ admin = false }) {
   return (
     <>
       <nav className="navbar navbar-expand navbar-light bg-white topbar mb-4 static-top shadow">
-        <Link className="navbar-brand" href={user ? (user.role === "ADMIN" ? "/dashboard" : "/milih") : "/"}>
+        <Link className="navbar-brand" href={user ? homePath(user) : "/"}>
           <img src="/assets/img/logo-kampus.webp" alt="Telkom University Purwokerto" className="topbar-campus-logo" width="73" height="30" fetchPriority="high" />
           <img src="/assets/img/logo-jurusan.webp" alt="Sarjana Teknik Telekomunikasi" className="topbar-jurusan-logo" width="139" height="26" />
           <img src="/assets/img/pemira-logo.webp?v=2" alt="Logo Pemilihan Raya" className="topbar-emblem-logo" width="27" height="32" />
@@ -52,7 +53,7 @@ export default async function Topbar({ admin = false }) {
             </a>
           </li>
           {user ? (
-            <UserMenu name={displayName(user.name)} role={user.role === "ADMIN" ? "Admin" : "Pemilih"} />
+            <UserMenu name={displayName(user.name)} role={roleLabel(user)} />
           ) : (
             <li className="nav-item">
               <Link className="nav-link" href="/">Masuk</Link>

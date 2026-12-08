@@ -9,6 +9,20 @@ import { prisma } from "@/lib/db";
 import { hashPassword } from "@/lib/password";
 import { parseXlsx } from "@/lib/xlsx";
 import { getSessionUser, requireUser } from "@/lib/guard";
+import {
+  ADMIN_ROLES,
+  ROLES,
+  canEditOrDelete,
+  canManageSchedule,
+  canResetData,
+  homePath,
+  isSuperadmin,
+} from "@/lib/roles";
+import {
+  deleteAllCandidates as purgeCandidates,
+  deleteAllVoters as purgeVoters,
+  resetVotes as purgeVotes,
+} from "@/lib/maintenance.js";
 import { enter, leave, vote } from "@/lib/booth.js";
 import { update as updateSchedule, toggle as toggleSchedule } from "@/lib/jadwal.js";
 import { rateLimit, resetLimit } from "@/lib/rateLimit";
@@ -44,7 +58,7 @@ export async function loginAction(prev, formData) {
   resetLimit(`login:acct:${email}`);
   // Pemilih masuk antrean saat /milih dibuka (lihat lib/booth.js enter).
   if (user?.role === "VOTER") await leave(user.id, { promote: false });
-  redirect(user?.role === "ADMIN" ? "/dashboard" : "/milih");
+  redirect(homePath(user));
 }
 
 export async function logoutAction() {
@@ -72,8 +86,9 @@ export async function castVoteAction(candidateId) {
 /* ---------- admin ---------- */
 
 export async function saveCandidate(formData) {
-  await requireUser("ADMIN");
+  const me = await requireUser(ADMIN_ROLES);
   const id = Number(formData.get("id") || 0);
+  if (id && !canEditOrDelete(me)) return { error: "Anda tidak memiliki izin untuk mengedit kandidat." };
   const data = {
     electionNumber: Number(formData.get("electionNumber")),
     leaderName: String(formData.get("leaderName") ?? "").trim(),
@@ -98,7 +113,8 @@ export async function saveCandidate(formData) {
 }
 
 export async function deleteCandidate(formData) {
-  await requireUser("ADMIN");
+  const me = await requireUser(ADMIN_ROLES);
+  if (!canEditOrDelete(me)) return { error: "Anda tidak memiliki izin untuk menghapus kandidat." };
   const id = Number(formData.get("id"));
   // Ballots have no user link, so they are not deleted with the candidate — refuse instead of losing votes.
   if (await prisma.vote.count({ where: { candidateId: id } })) return { error: "Paslon sudah punya suara, tidak bisa dihapus." };
@@ -107,9 +123,14 @@ export async function deleteCandidate(formData) {
 }
 
 export async function saveUser(formData) {
-  await requireUser("ADMIN");
+  const me = await requireUser(ADMIN_ROLES);
   const id = Number(formData.get("id") || 0);
-  const role = formData.get("role") === "ADMIN" ? "ADMIN" : "VOTER";
+  const rawRole = String(formData.get("role") ?? ROLES.VOTER);
+  const role = [ROLES.SUPERADMIN, ROLES.ADMIN, ROLES.VOTER].includes(rawRole) ? rawRole : ROLES.VOTER;
+  if (!isSuperadmin(me)) {
+    if (id) return { error: "Anda tidak memiliki izin untuk mengedit data." };
+    if (role !== ROLES.VOTER) return { error: "Anda tidak memiliki izin untuk mengelola akun admin." };
+  }
   const password = String(formData.get("password") ?? "");
   const data = {
     name: String(formData.get("name") ?? "").trim(),
@@ -119,6 +140,15 @@ export async function saveUser(formData) {
   };
   if (!data.name || !data.email) return { error: "Nama dan email wajib diisi." };
   if ((!id || password) && password.length < 8) return { error: "Password minimal 8 karakter." };
+  if (id) {
+    const target = await prisma.user.findUnique({ where: { id }, select: { role: true } });
+    if (!target) return { error: "Akun tidak ditemukan." };
+    if (target.role === ROLES.SUPERADMIN && role !== ROLES.SUPERADMIN) {
+      if (id === me.id) return { error: "Tidak bisa menurunkan role akun sendiri." };
+      const superCount = await prisma.user.count({ where: { role: ROLES.SUPERADMIN } });
+      if (superCount <= 1) return { error: "Minimal harus ada satu Superadmin." };
+    }
+  }
   if (password) data.passwordHash = await hashPassword(password);
   try {
     if (id) await prisma.user.update({ where: { id }, data });
@@ -132,16 +162,22 @@ export async function saveUser(formData) {
 }
 
 export async function deleteUser(formData) {
-  const me = await requireUser("ADMIN");
+  const me = await requireUser(ADMIN_ROLES);
+  if (!canEditOrDelete(me)) return { error: "Anda tidak memiliki izin untuk menghapus data." };
   const id = Number(formData.get("id"));
   if (id === me.id) return { error: "Tidak bisa menghapus akun sendiri." };
+  const target = await prisma.user.findUnique({ where: { id }, select: { role: true } });
+  if (target?.role === ROLES.SUPERADMIN) {
+    const superCount = await prisma.user.count({ where: { role: ROLES.SUPERADMIN } });
+    if (superCount <= 1) return { error: "Minimal harus ada satu Superadmin." };
+  }
   await prisma.user.delete({ where: { id } });
   revalidatePath("/dashboard/pemilih");
   revalidatePath("/dashboard/admin");
 }
 
 export async function importVotersCsv(formData) {
-  await requireUser("ADMIN");
+  await requireUser(ADMIN_ROLES);
   const file = formData.get("file");
   if (!file || typeof file === "string") return { error: "File CSV/XLSX tidak ditemukan." };
   const buf = Buffer.from(await file.arrayBuffer());
@@ -174,7 +210,8 @@ export async function importVotersCsv(formData) {
 }
 
 export async function saveSchedule(formData) {
-  await requireUser("ADMIN");
+  const me = await requireUser(ADMIN_ROLES);
+  if (!canManageSchedule(me)) return { error: "Hanya Superadmin yang dapat mengubah jadwal." };
   const result = await updateSchedule(formData);
   if (result.error) return result;
   revalidatePath("/dashboard/jadwal");
@@ -183,9 +220,44 @@ export async function saveSchedule(formData) {
 }
 
 export async function toggleVoting() {
-  await requireUser("ADMIN");
+  const me = await requireUser(ADMIN_ROLES);
+  if (!canManageSchedule(me)) return { error: "Hanya Superadmin yang dapat mengubah status pemungutan suara." };
   const result = await toggleSchedule();
   revalidatePath("/dashboard/jadwal");
+  revalidatePath("/milih");
+  revalidatePath("/hasil");
+  return result;
+}
+
+export async function resetVotesAction() {
+  const me = await requireUser(ADMIN_ROLES);
+  if (!canResetData(me)) return { error: "Hanya Superadmin yang dapat mereset suara." };
+  const result = await purgeVotes();
+  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/kandidat");
+  revalidatePath("/dashboard/pemilih");
+  revalidatePath("/milih");
+  revalidatePath("/hasil");
+  revalidatePath("/selesai");
+  return result;
+}
+
+export async function deleteAllVotersAction() {
+  const me = await requireUser(ADMIN_ROLES);
+  if (!canResetData(me)) return { error: "Hanya Superadmin yang dapat menghapus semua data pemilih." };
+  const result = await purgeVoters();
+  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/pemilih");
+  return result;
+}
+
+export async function deleteAllCandidatesAction() {
+  const me = await requireUser(ADMIN_ROLES);
+  if (!canResetData(me)) return { error: "Hanya Superadmin yang dapat menghapus semua data kandidat." };
+  const result = await purgeCandidates();
+  if (result.error) return result;
+  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/kandidat");
   revalidatePath("/milih");
   revalidatePath("/hasil");
   return result;

@@ -1,10 +1,10 @@
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
 
-export default function AdminLayout({ children }) {
+export default function AdminLayout({ children, role }) {
   return (
     <div id="wrapper" className="admin-shell">
-      <Sidebar />
+      <Sidebar role={role} />
       <div id="content-wrapper" className="d-flex flex-column">
         <div id="content">
           <Topbar admin />

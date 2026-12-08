@@ -44,6 +44,7 @@ test("password hash verifies and rejects wrong password", async () => {
 test("sessionState: booth, expired, voted, and grace are one interface", () => {
   const now = Date.now();
   assert.equal(sessionState(null).state, "anonymous");
+  assert.equal(sessionState({ role: "SUPERADMIN" }).state, "admin");
   assert.equal(sessionState({ role: "ADMIN" }).state, "admin");
   assert.equal(sessionState({ role: "VOTER", voteAdmittedAt: now, voteDeadline: now + 60_000 }, now).state, "booth");
   assert.equal(sessionState({ role: "VOTER", voteDeadline: now - 1 }, now).state, "expired");

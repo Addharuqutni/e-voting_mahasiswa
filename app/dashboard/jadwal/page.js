@@ -4,10 +4,13 @@ import Field from "@/components/Field";
 import { saveSchedule } from "@/app/actions";
 import { current } from "@/lib/jadwal.js";
 import AutoRefresh from "@/components/AutoRefresh";
+import { requireUser } from "@/lib/guard";
+import { ROLES } from "@/lib/roles";
 
 export const dynamic = "force-dynamic";
 
 export default async function JadwalPage() {
+  await requireUser(ROLES.SUPERADMIN);
   const jadwal = await current();
   const open = jadwal.open;
 

@@ -2,13 +2,14 @@ import { writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { getSessionUser } from "@/lib/guard";
+import { isAdminPanelRole } from "@/lib/roles";
 
 const MAX = 5 * 1024 * 1024;
 
 // Admin-only upload. Photos are public (/api/photo/*), CVs are session-gated (/api/cv/[id]).
 export async function POST(req) {
   const user = await getSessionUser();
-  if (user?.role !== "ADMIN") return Response.json({ error: "Unauthorized" }, { status: 401 });
+  if (!isAdminPanelRole(user)) return Response.json({ error: "Unauthorized" }, { status: 401 });
   const form = await req.formData();
   const file = form.get("file");
   const kind = form.get("kind") === "cv" ? "cv" : "photo";

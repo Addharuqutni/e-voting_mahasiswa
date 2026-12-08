@@ -1,10 +1,11 @@
 import { redirect } from "next/navigation";
 import LoginForm from "@/components/LoginForm";
 import { getSessionUser } from "@/lib/guard";
+import { homePath } from "@/lib/roles";
 
 export default async function LoginPage() {
   const user = await getSessionUser();
-  if (user) redirect(user.role === "ADMIN" ? "/dashboard" : "/milih");
+  if (user) redirect(homePath(user));
 
   return (
     <main className="login-page">

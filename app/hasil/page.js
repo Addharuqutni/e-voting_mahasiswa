@@ -4,6 +4,7 @@ import StatusPanel from "@/components/StatusPanel";
 import BarChart from "@/components/BarChart";
 import ChartLoader from "@/components/ChartLoader";
 import { getSessionUser } from "@/lib/guard";
+import { isAdminPanelRole } from "@/lib/roles";
 import { prisma } from "@/lib/db";
 import { current } from "@/lib/jadwal.js";
 import { pct } from "@/lib/format";
@@ -21,7 +22,7 @@ export default async function HasilPage() {
   const chartData = Object.fromEntries(candidates.map((c) => [String(c.electionNumber), counts[c.id] ?? 0]));
   const total = Object.values(chartData).reduce((a, b) => a + b, 0);
   const open = jadwal.open;
-  const visible = user?.role === "ADMIN" || jadwal.resultsVisible;
+  const visible = isAdminPanelRole(user) || jadwal.resultsVisible;
 
   if (!visible) {
     const canVote = open && user?.role === "VOTER" && !user.hasVoted;

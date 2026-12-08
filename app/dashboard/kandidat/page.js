@@ -2,15 +2,20 @@ import LazyTable from "@/components/LazyTable";
 import ModalForm from "@/components/ModalForm";
 import Field from "@/components/Field";
 import DeleteForm from "@/components/DeleteForm";
+import DangerAction from "@/components/DangerAction";
 import UploadField from "@/components/UploadField";
-import { saveCandidate, deleteCandidate } from "@/app/actions";
+import { saveCandidate, deleteCandidate, deleteAllCandidatesAction } from "@/app/actions";
 import { prisma } from "@/lib/db";
+import { requireUser } from "@/lib/guard";
+import { ADMIN_ROLES, canEditOrDelete } from "@/lib/roles";
 
 export const dynamic = "force-dynamic";
 
 const clip = (s, n = 34) => (s && s.length > n ? `${s.slice(0, n)}…` : s ?? "");
 
 export default async function KandidatPage() {
+  const user = await requireUser(ADMIN_ROLES);
+  const canModify = canEditOrDelete(user);
   const candidates = await prisma.candidate.findMany({
     orderBy: { electionNumber: "asc" },
     include: { _count: { select: { votes: true } } },
@@ -23,9 +28,22 @@ export default async function KandidatPage() {
           <h1>Kandidat</h1>
           <p>Kelola pasangan calon, visi-misi, dan berkas pendukung.</p>
         </div>
-        <a href="#" className="btn-pilih" data-toggle="modal" data-target="#addCandidateModal">
-          <i className="fas fa-plus" aria-hidden="true" /> Tambah kandidat
-        </a>
+        <div className="page-head-actions">
+          {canModify && (
+            <DangerAction
+              action={deleteAllCandidatesAction}
+              label="Hapus semua"
+              icon="fa-trash"
+              title="Hapus semua data kandidat?"
+              description={`Seluruh ${candidates.length} data pasangan calon akan dihapus permanen. Jika sudah ada suara masuk, lakukan reset suara terlebih dahulu di Dashboard.`}
+              confirmLabel="Ya, hapus semua kandidat"
+              disabled={candidates.length === 0}
+            />
+          )}
+          <a href="#" className="btn-pilih" data-toggle="modal" data-target="#addCandidateModal">
+            <i className="fas fa-plus" aria-hidden="true" /> Tambah kandidat
+          </a>
+        </div>
       </header>
 
       <section className="data-card" aria-labelledby="kandidat-table-title">
@@ -44,7 +62,7 @@ export default async function KandidatPage() {
                     <th scope="col" className="d-none d-lg-table-cell">Visi</th>
                     <th scope="col" className="d-none d-lg-table-cell">Misi</th>
                     <th scope="col">Suara</th>
-                    <th scope="col" className="text-right" data-orderable="false">Tindakan</th>
+                    <th scope="col" className="text-right" data-orderable="false">{canModify ? "Tindakan" : "CV"}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -69,15 +87,17 @@ export default async function KandidatPage() {
                       <td className="font-weight-bold">{c._count.votes}</td>
                       <td>
                         <div className="row-actions">
-                          <button className="icon-btn" data-toggle="modal" data-target={`#editCandidate${c.id}`} aria-label={`Edit kandidat ${c.leaderName}`} title="Edit">
-                            <i className="fas fa-pen" />
-                          </button>
-                          {c.cvUrl && (
-                            <a className="icon-btn" href={`/api/cv/${c.id}`} target="_blank" rel="noopener noreferrer" aria-label={`Buka CV ${c.leaderName}`} title="Buka CV"><i className="far fa-file-pdf" /></a>
+                          {canModify && (
+                            <button className="icon-btn" data-toggle="modal" data-target={`#editCandidate${c.id}`} aria-label={`Edit kandidat ${c.leaderName}`} title="Edit">
+                              <i className="fas fa-pen" />
+                            </button>
                           )}
-                          {c._count.votes === 0
+                          {c.cvUrl ? (
+                            <a className="icon-btn" href={`/api/cv/${c.id}`} target="_blank" rel="noopener noreferrer" aria-label={`Buka CV ${c.leaderName}`} title="Buka CV"><i className="far fa-file-pdf" /></a>
+                          ) : (!canModify && <span className="text-muted">—</span>)}
+                          {canModify && (c._count.votes === 0
                             ? <DeleteForm action={deleteCandidate} id={c.id} label={`Hapus kandidat ${c.leaderName}`} />
-                            : <span className="pill pill--muted" title="Paslon sudah memiliki suara sehingga tidak dapat dihapus">Terkunci</span>}
+                            : <span className="pill pill--muted" title="Paslon sudah memiliki suara sehingga tidak dapat dihapus">Terkunci</span>)}
                         </div>
                       </td>
                     </tr>
@@ -104,7 +124,7 @@ export default async function KandidatPage() {
         </div>
       </ModalForm>
 
-      {candidates.map((c) => (
+      {canModify && candidates.map((c) => (
         <ModalForm key={c.id} id={`editCandidate${c.id}`} title="Edit kandidat" action={saveCandidate} submit="Simpan perubahan">
           <input type="hidden" name="id" value={c.id} />
           <div className="form-grid">

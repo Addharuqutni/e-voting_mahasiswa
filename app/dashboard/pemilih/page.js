@@ -2,15 +2,20 @@ import LazyTable from "@/components/LazyTable";
 import ModalForm from "@/components/ModalForm";
 import Field from "@/components/Field";
 import DeleteForm from "@/components/DeleteForm";
+import DangerAction from "@/components/DangerAction";
 import ActionForm from "@/components/ActionForm";
-import { saveUser, deleteUser, importVotersCsv } from "@/app/actions";
+import { saveUser, deleteUser, importVotersCsv, deleteAllVotersAction } from "@/app/actions";
 import { prisma } from "@/lib/db";
+import { requireUser } from "@/lib/guard";
+import { ADMIN_ROLES, canEditOrDelete } from "@/lib/roles";
 
 export const dynamic = "force-dynamic";
 
 const initials = (name) => String(name ?? "").trim().split(/\s+/).slice(0, 2).map((p) => p[0]).join("").toUpperCase();
 
 export default async function PemilihPage() {
+  const user = await requireUser(ADMIN_ROLES);
+  const canModify = canEditOrDelete(user);
   const voters = await prisma.user.findMany({ where: { role: "VOTER" }, orderBy: { name: "asc" } });
   const voted = voters.filter((v) => v.hasVoted).length;
 
@@ -21,9 +26,22 @@ export default async function PemilihPage() {
           <h1>Pemilih</h1>
           <p>Kelola daftar pemilih tetap dan status penggunaan hak suara.</p>
         </div>
-        <a href="#" className="btn-pilih" data-toggle="modal" data-target="#addVotersModal">
-          <i className="fas fa-plus" aria-hidden="true" /> Tambah pemilih
-        </a>
+        <div className="page-head-actions">
+          {canModify && (
+            <DangerAction
+              action={deleteAllVotersAction}
+              label="Hapus semua"
+              icon="fa-user-times"
+              title="Hapus semua data pemilih?"
+              description={`Seluruh ${voters.length} data pemilih akan dihapus permanen. Akun Admin dan Superadmin tidak akan terhapus.`}
+              confirmLabel="Ya, hapus semua pemilih"
+              disabled={voters.length === 0}
+            />
+          )}
+          <a href="#" className="btn-pilih" data-toggle="modal" data-target="#addVotersModal">
+            <i className="fas fa-plus" aria-hidden="true" /> Tambah pemilih
+          </a>
+        </div>
       </header>
 
       <section className="data-card" aria-labelledby="pemilih-table-title">
@@ -40,7 +58,7 @@ export default async function PemilihPage() {
                     <th scope="col">Nama</th>
                     <th scope="col" className="d-none d-md-table-cell">NIM</th>
                     <th scope="col">Status</th>
-                    <th scope="col" className="text-right" data-orderable="false">Tindakan</th>
+                    {canModify && <th scope="col" className="text-right" data-orderable="false">Tindakan</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -61,15 +79,17 @@ export default async function PemilihPage() {
                           ? <span className="pill pill--ok">Sudah memilih</span>
                           : <span className="pill pill--no">Belum memilih</span>}
                       </td>
-                      <td>
-                        <div className="row-actions">
-                          <button className="icon-btn" aria-label={`Edit pemilih ${v.name}`} title="Edit"
-                            data-toggle="modal" data-target={`#editVoter${v.id}`}>
-                            <i className="fas fa-pen" />
-                          </button>
-                          <DeleteForm action={deleteUser} id={v.id} label={`Hapus pemilih ${v.name}`} />
-                        </div>
-                      </td>
+                      {canModify && (
+                        <td>
+                          <div className="row-actions">
+                            <button className="icon-btn" aria-label={`Edit pemilih ${v.name}`} title="Edit"
+                              data-toggle="modal" data-target={`#editVoter${v.id}`}>
+                              <i className="fas fa-pen" />
+                            </button>
+                            <DeleteForm action={deleteUser} id={v.id} label={`Hapus pemilih ${v.name}`} />
+                          </div>
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>
@@ -99,7 +119,7 @@ export default async function PemilihPage() {
         </div>
       </ModalForm>
 
-      {voters.map((v) => (
+      {canModify && voters.map((v) => (
         <ModalForm key={v.id} id={`editVoter${v.id}`} title="Edit pemilih" action={saveUser} submit="Simpan perubahan">
           <input type="hidden" name="id" value={v.id} />
           <input type="hidden" name="role" value="VOTER" />
